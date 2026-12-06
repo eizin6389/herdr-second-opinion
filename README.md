@@ -48,10 +48,36 @@ Codexが途中でコマンド実行などの許可待ち（`blocked` 状態）�
 
 Codexの応答を待つ最大時間を変更できる（既定値: 1,800,000 = 30分）。
 
+## Claude Codeスキル: second-opinion
+
+`.claude/skills/second-opinion/` は、Claude Code自身が書いたPRについて、上記の
+`review-pr.ps1` を使ってCodexにセカンドオピニオン（レビュー）を依頼し、指摘を1件ずつ
+採用/見送り判断した上で、採用した指摘だけ修正・コミット・pushするまでを行うスキルです。
+
+このスキルディレクトリには `review-pr.ps1` と `review-guidelines.md` の同梱コピーが
+含まれており、`.claude/skills/second-opinion/` ディレクトリ全体を別のリポジトリに
+コピーするだけで、そのリポジトリでも使えます（コピー先のリポジトリに
+`review-guidelines.md` が無い場合は、同梱版が自動的に使われます）。
+
+Claude Codeのセッション内で次のように呼び出します。
+
+```
+/second-opinion          # 現在のブランチに紐づくPRを対象にする
+/second-opinion 123      # PR #123 を対象にする
+```
+
+動作の詳細（判断基準を含む）は [`.claude/skills/second-opinion/SKILL.md`](.claude/skills/second-opinion/SKILL.md)
+を参照してください。判断基準はチームのルールに合わせて書き換えられるように、
+SKILL.md内で独立した見出しにまとめています。
+
+レビューと修正は1往復で止まります。もう一度Codexにレビューを依頼するかどうかは、
+結果報告を受けた利用者が判断してください。
+
 ## ファイル
 
 - `review-pr.ps1` — レビューを実行するメインスクリプト
 - `review-guidelines.md` — Codexに読ませるレビュー観点
+- `.claude/skills/second-opinion/` — Claude Code用スキル（上記2ファイルの同梱コピーを含む）
 - `.review/` — 実行時に生成される差分・レビュー結果の保存先（gitignore対象）
 
 ## 注意事項
