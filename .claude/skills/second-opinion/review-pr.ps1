@@ -191,7 +191,7 @@ PR #$PrNumber のコードレビューをお願いします。
         exit 1
     }
 
-    if (-not (Test-Path -LiteralPath $reportTmpPath)) {
+    if (-not (Test-Path -LiteralPath $reportTmpPath -PathType Leaf)) {
         Write-Warning "レビュー結果ファイルが見つかりません: $reportTmpPath"
         Write-Host "(herdr agent read $ReviewerAgentName --source recent-unwrapped --lines 200 で出力を確認してください)"
         exit 1
