@@ -181,6 +181,11 @@ $reportRelative に書き出すことだけです。それ以外のファイル�
     Write-Host ""
     Write-Host "===== PR #$PrNumber レビュー結果 ====="
     Get-Content -Path $reportPath -Raw | Write-Host
+
+    # レビュー完了後もペイン/エージェント 'reviewer' が残ると、次回この
+    # スクリプトを実行したときに名前の衝突で起動できなくなる。成功時は
+    # 後片付けする(blocked/失敗時は確認用に残すため、ここでは閉じない)。
+    & herdr pane close $reviewPane *>$null
 }
 catch {
     Write-Error $_.Exception.Message
