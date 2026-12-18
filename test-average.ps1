@@ -1,5 +1,5 @@
 function Get-Average {
-    param([int[]]$Numbers)
+    param([Parameter(Mandatory)][ValidateNotNullOrEmpty()][int[]]$Numbers)
 
     $sum = ($Numbers | Measure-Object -Sum).Sum
     return $sum / $Numbers.Count
