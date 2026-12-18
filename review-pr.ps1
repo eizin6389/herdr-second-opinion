@@ -3,8 +3,8 @@
     herdr のペインから Codex を呼び出し、GitHub の PR をレビューしてもらう。
 
 .DESCRIPTION
-    対象 PR の差分を `gh pr diff` で取得し、現在のペインの右に新しいペインを作成して
-    Codex (エージェント名: reviewer) を起動する。review-guidelines.md の観点に基づいて
+    現在のペインの右で Codex (reviewer) を起動し、対象 PR の差分を
+    `gh pr diff` で取得する。review-guidelines.md の観点に基づいて
     レビューしてもらい、結果を .review/pr-<PR番号>.md に書き出させたうえで表示する。
 
 .PARAMETER PrNumber
@@ -141,6 +141,7 @@ try {
         throw
     }
 
+    $promptFailed = $false
     $diffRelative = ".review/pr-$PrNumber.diff"
     $reportTmpRelative = ".review/pr-$PrNumber.md.new"
 
@@ -167,6 +168,7 @@ PR #$PrNumber のコードレビューをお願いします。
         Invoke-HerdrJson -HerdrArgs @('agent', 'prompt', $ReviewerAgentName, $prompt, '--wait', '--timeout', $TimeoutMs) | Out-Null
     }
     catch {
+        $promptFailed = $true
         Write-Warning "agent prompt の待機中にエラーが発生しました: $($_.Exception.Message)"
     }
 
@@ -176,8 +178,8 @@ PR #$PrNumber のコードレビューをお願いします。
 
     if ($status -eq 'blocked') {
         Write-Host ""
-        Write-Host "Codex ('$ReviewerAgentName') が許可待ちで停止しています。" -ForegroundColor Yellow
-        Write-Host "ペイン '$reviewPane' を確認し、必要な承認操作を行ってください。"
+        Write-Host "Codex ('$ReviewerAgentName') が許可または回答を待っています。" -ForegroundColor Yellow
+        Write-Host "ペイン '$reviewPane' を確認し、内容を確認して対応してください。"
         Write-Host "(herdr agent read $ReviewerAgentName --source recent-unwrapped --lines 200 で最新の出力を確認できます)"
         # レビューが未完了のまま終了コード0(成功)を返すと、終了コードで完了を
         # 判定する呼び出し元が未完了のレビューを成功と誤認するため、区別できる
@@ -185,13 +187,15 @@ PR #$PrNumber のコードレビューをお願いします。
         exit 2
     }
 
+    if ($promptFailed) { exit 1 }
+
     if ($status -ne 'idle' -and $status -ne 'done') {
         Write-Warning "Codexの状態を確認できませんでした (status=$status)。"
         Write-Host "(herdr agent read $ReviewerAgentName --source recent-unwrapped --lines 200 で出力を確認してください)"
         exit 1
     }
 
-    if (-not (Test-Path -LiteralPath $reportTmpPath)) {
+    if (-not (Test-Path -LiteralPath $reportTmpPath -PathType Leaf)) {
         Write-Warning "レビュー結果ファイルが見つかりません: $reportTmpPath"
         Write-Host "(herdr agent read $ReviewerAgentName --source recent-unwrapped --lines 200 で出力を確認してください)"
         exit 1
@@ -209,7 +213,7 @@ PR #$PrNumber のコードレビューをお願いします。
 
     # レビュー完了後もペイン/エージェント 'reviewer' が残ると、次回この
     # スクリプトを実行したときに名前の衝突で起動できなくなる。成功時は
-    # 後片付けする(blocked/失敗時は確認用に残すため、ここでは閉じない)。
+    # 後片付けする(blocked/失敗時は確認用に残すため、成功時だけ閉じる)。
     & herdr pane close $reviewPane *>$null
 }
 catch {
